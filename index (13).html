@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sreenagar Islamia Eye Hospital - Advanced Management System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Firebase SDKs (v10 Compatibility Layer for Cross-Device Sync) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    
+    <style>
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background: #070d1d;
+        }
+
+        /* Glassmorphism Effects */
+        .glass-card {
+            background: rgba(17, 28, 56, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .glass-input {
+            background: rgba(8, 14, 30, 0.85);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: #f8fafc;
+            transition: all 0.3s ease;
+        }
+
+        .glass-input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.4);
+            outline: none;
+        }
+
+        /* Animated Hover Cards */
+        .hover-card { 
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+        }
+        .hover-card:hover { 
+            transform: translateY(-6px) scale(1.015); 
+            box-shadow: 0 20px 35px -5px rgba(14, 165, 233, 0.25); 
+            border-color: rgba(56, 189, 248, 0.6); 
+        }
+
+        /* Tab Animations */
+        .tab-content { display: none; }
+        .tab-content.active { 
+            display: block; 
+            animation: slideUpFade 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; 
+        }
+
+        @keyframes slideUpFade { 
+            from { opacity: 0; transform: translateY(18px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+
+        /* Glowing Pulse FX */
+        .glow-pulse {
+            box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7);
+            animation: pulseGlow 2s infinite;
+        }
+
+        @keyframes pulseGlow {
+            0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
+            70% { box-shadow: 0 0 0 12px rgba(59, 130, 246, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+        }
+
+        /* Print Engine CSS */
+        .print-receipt-container, .print-report-container { display: none; }
+        @media print { 
+            .no-print { display: none !important; }
+            body { background: white !important; color: black !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            body.printing-receipt .print-receipt-container { display: flex !important; width: 100%; justify-content: space-between; gap: 15px; }
+            body.printing-report .print-report-container { display: block !important; width: 100%; background: white !important; color: black !important; }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #080e1e; }
+        ::-webkit-scrollbar-thumb { background: #1e3a8a; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3b82f6; }
+
+        body[data-role="staff"] [data-admin]{ display: none !important; }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col selection:bg-blue-600 selection:text-white">
+
+    <!-- Dynamic Header -->
+    <header class="bg-[#0f172a]/90 backdrop-blur-xl border-b border-blue-900/40 shadow-2xl no-print sticky top-0 z-50 transition-all">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-gradient-to-tr from-blue-600 to-cyan-400 p-2.5 rounded-2xl shadow-lg text-white glow-pulse flex items-center justify-center">
+                    <i class="fa-solid fa-eye text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-sky-300 to-teal-200 tracking-wide">
+                        শ্রীনগর ইসলামীয়া চক্ষু হাসপাতাল
+                    </h1>
+                    <p class="text-xs text-slate-400 font-medium tracking-wide flex items-center gap-1">
+                        <i class="fa-solid fa-location-dot text-amber-400"></i> এম. রহমান কমপ্লেক্স সংলগ্ন, মক্কা কমপ্লেক্স (নিচ তলা), শ্রীনগর, মুন্সিগঞ্জ
+                    </p>
+                </div>
+            </div>
+            
+            <div id="syncStatus" class="flex items-center gap-3 bg-slate-900/80 border border-blue-800/40 px-3.5 py-2 rounded-2xl text-xs text-slate-300 shadow-inner">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping" id="syncDot"></span>
+                    <span id="syncText" class="font-semibold text-slate-300">Connecting Cloud...</span>
+                </div>
+                <div class="h-4 w-[1px] bg-slate-700"></div>
+                <button onclick="logout()" class="text-amber-400 hover:text-amber-300 transition-colors flex items-center gap-1 font-bold" title="Lock System">
+                    <i class="fa-solid fa-lock"></i> <span id="roleLabel">Admin</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Interactive Navigation Bar -->
+    <nav class="bg-[#0b1329]/80 backdrop-blur-md border-b border-blue-900/30 no-print sticky top-[65px] z-40">
+        <div class="max-w-7xl mx-auto px-4 flex overflow-x-auto space-x-2 py-2.5">
+            <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn px-4 py-2 rounded-xl font-semibold text-sm bg-gradient-to-r from-blue-600 to-sky-500 text-white whitespace-nowrap flex items-center gap-2 shadow-lg shadow-blue-500/20 transition-all"><i class="fa-solid fa-chart-pie"></i> Dashboard</button>
+            <button onclick="switchTab('billing')" id="nav-billing" class="nav-btn px-4 py-2 rounded-xl font-medium text-sm text-slate-300 hover:bg-blue-950/50 hover:text-white whitespace-nowrap flex items-center gap-2 transition-all"><i class="fa-solid fa-file-invoice-dollar"></i> Billing & Fees</button>
+            <button onclick="switchTab('medStock')" id="nav-medStock" class="nav-btn px-4 py-2 rounded-xl font-medium text-sm text-slate-300 hover:bg-blue-950/50 hover:text-white whitespace-nowrap flex items-center gap-2 transition-all"><i class="fa-solid fa-boxes-stacked"></i> Inventory & Stock</button>
+            <button onclick="switchTab('medicine')" id="nav-medicine" class="nav-btn px-4 py-2 rounded-xl font-medium text-sm text-slate-300 hover:bg-blue-950/50 hover:text-white whitespace-nowrap flex items-center gap-2 transition-all"><i class="fa-solid fa-pills"></i> Medicine Sales</button>
+            <button onclick="switchTab('glasses')" id="nav-glasses" class="nav-btn px-4 py-2 rounded-xl font-medium text-sm text-slate-300 hover:bg-blue-950/50 hover:text-white whitespace-nowrap flex items-center gap-2 transition-all"><i class="fa-solid fa-glasses"></i> Glasses Sales</button>
+            <button onclick="switchTab('reports')" data-admin id="nav-reports" class="nav-btn px-4 py-2 rounded-xl font-medium text-sm text-slate-300 hover:bg-blue-950/50 hover:text-white whitespace-nowrap flex items-center gap-2 transition-all"><i class="fa-solid fa-chart-column"></i> Reports</button>
+            <button onclick="switchTab('expense')" data-admin id="nav-expense" class="nav-btn px-4 py-2 rounded-xl font-medium text-sm text-slate-300 hover:bg-blue-950/50 hover:text-white whitespace-nowrap flex items-center gap-2 transition-all"><i class="fa-solid fa-wallet"></i> Expenses</button>
+            <button onclick="switchTab('patients')" id="nav-patients" class="nav-btn px-4 py-2 rounded-xl font-medium text-sm text-slate-300 hover:bg-blue-950/50 hover:text-white whitespace-nowrap flex items-center gap-2 transition-all"><i class="fa-solid fa-users"></i> Patients</button>
+            <button onclick="switchTab('cash')" id="nav-cash" class="nav-btn px-4 py-2 rounded-xl font-medium text-sm text-slate-300 hover:bg-blue-950/50 hover:text-white whitespace-nowrap flex items-center gap-2 transition-all"><i class="fa-solid fa-cash-register"></i> Cash Closing</button>
+            <button onclick="switchTab('analysis')" data-admin id="nav-analysis" class="nav-btn px-4 py-2 rounded-xl font-medium text-sm text-slate-300 hover:bg-blue-950/50 hover:text-white whitespace-nowrap flex items-center gap-2 transition-all"><i class="fa-solid fa-scale-balanced"></i> P&L & Analytics</button>
+            <button onclick="switchTab('settings')" data-admin id="nav-settings" class="nav-btn px-4 py-2 rounded-xl font-medium text-sm text-slate-300 hover:bg-blue-950/50 hover:text-white whitespace-nowrap flex items-center gap-2 transition-all"><i class="fa-solid fa-gear"></i> Settings</button>
+        </div>
+    </nav>
+
+    <!-- Main Dynamic Content Container -->
+    <main class="max-w-7xl mx-auto p-4 md:p-6 flex-grow w-full no-print space-y-6">
+
+        <!-- 1. DASHBOARD TAB -->
+        <section id="dashboard" class="tab-content active space-y-6">
+            <div data-admin class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                <div class="glass-card p-5 rounded-2xl hover-card">
+                    <div class="flex items-center justify-between text-slate-400 mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider">Patients</span>
+                        <i class="fa-solid fa-user-group text-sky-400"></i>
+                    </div>
+                    <h3 class="text-3xl font-black text-sky-400" id="dashPatientCount">0</h3>
+                </div>
+                <div class="glass-card p-5 rounded-2xl hover-card">
+                    <div class="flex items-center justify-between text-slate-400 mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider">Bills Collection</span>
+                        <i class="fa-solid fa-file-invoice text-blue-400"></i>
+                    </div>
+                    <h3 class="text-3xl font-black text-blue-400" id="dashIncome">৳ 0</h3>
+                </div>
+                <div class="glass-card p-5 rounded-2xl hover-card">
+                    <div class="flex items-center justify-between text-slate-400 mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider">Medicine Sales</span>
+                        <i class="fa-solid fa-pills text-emerald-400"></i>
+                    </div>
+                    <h3 class="text-3xl font-black text-emerald-400" id="dashMedicineIncome">৳ 0</h3>
+                </div>
+                <div class="glass-card p-5 rounded-2xl hover-card">
+                    <div class="flex items-center justify-between text-slate-400 mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider">Glasses Sales</span>
+                        <i class="fa-solid fa-glasses text-purple-400"></i>
+                    </div>
+                    <h3 class="text-3xl font-black text-purple-400" id="dashGlassesIncome">৳ 0</h3>
+                </div>
+                <div class="glass-card p-5 rounded-2xl hover-card">
+                    <div class="flex items-center justify-between text-slate-400 mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider">Total Expense</span>
+                        <i class="fa-solid fa-wallet text-rose-400"></i>
+                    </div>
+                    <h3 class="text-3xl font-black text-rose-400" id="dashExpense">৳ 0</h3>
+                </div>
+                <div class="glass-card p-5 rounded-2xl hover-card">
+                    <div class="flex items-center justify-between text-slate-400 mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider">Net Balance</span>
+                        <i class="fa-solid fa-sack-dollar text-amber-400"></i>
+                    </div>
+                    <h3 class="text-3xl font-black text-amber-400" id="dashBalance">৳ 0</h3>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="glass-card p-6 rounded-2xl hover-card">
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Total Pending Due (Baki)</p>
+                    <h3 class="text-3xl font-black text-amber-400" id="dashDue">৳ 0</h3>
+                </div>
+                <div class="glass-card p-6 rounded-2xl">
+                    <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-triangle-exclamation text-rose-400"></i> Low Stock & Expiry Alerts
+                    </h3>
+                    <div id="alertsStock" class="space-y-2 text-xs text-slate-300 max-h-40 overflow-y-auto pr-1"></div>
+                </div>
+                <div class="glass-card p-6 rounded-2xl">
+                    <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-hand-holding-dollar text-amber-400"></i> Patient Pending Dues
+                    </h3>
+                    <div id="alertsDue" class="space-y-2 text-xs text-slate-300 max-h-40 overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="glass-card p-6 rounded-2xl hover-card">
+                    <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-user-doctor text-sky-400"></i> Standard Visit Fees
+                    </h3>
+                    <div id="visitFeeContainer" class="space-y-3 text-sm text-slate-300"></div>
+                </div>
+                <div class="glass-card p-6 rounded-2xl hover-card">
+                    <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-stethoscope text-amber-400"></i> Eye Test & Diagnostic Service Fees
+                    </h3>
+                    <div id="testListContainer" class="space-y-3 text-sm text-slate-300"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. BILLING & FEES TAB -->
+        <section id="billing" class="tab-content space-y-6">
+            <div class="glass-card p-6 rounded-2xl hover-card">
+                <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-file-invoice text-blue-400"></i> New Patient Invoice & Service Entry
+                </h3>
+                <form id="billingForm" onsubmit="saveBill(event)" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Date</label>
+                            <input type="date" id="billDate" required class="glass-input w-full rounded-xl px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Patient Name</label>
+                            <input type="text" id="patientName" required placeholder="Enter full name" class="glass-input w-full rounded-xl px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Age</label>
+                            <input type="text" id="patientAge" placeholder="e.g. 35 yrs" class="glass-input w-full rounded-xl px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Mobile Number</label>
+                            <input type="text" id="patientPhone" placeholder="017xxxxxxxx" class="glass-input w-full rounded-xl px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Address</label>
+                            <input type="text" id="patientAddress" placeholder="Enter address" class="glass-input w-full rounded-xl px-3 py-2 text-sm">
+                        </div>
+                    </div>
+
+                    <!-- Enhanced Doctor & Reference Row -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Doctor Name</label>
+                            <input type="text" id="doctorName" value="Dr. Specialist Surgeon" required class="glass-input w-full rounded-xl px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Doctor Type</label>
+                            <select id="doctorType" class="glass-input w-full rounded-xl p-2.5 text-sm">
+                                <option value="Eye Specialist">Eye Specialist</option>
+                                <option value="Optometrist">Optometrist</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Doctor / Optom Ref</label>
+                            <input type="text" id="refName" placeholder="Referred by (Optometrist/Doctor)" class="glass-input w-full rounded-xl p-2.5 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Discount (BDT)</label>
+                            <input type="number" id="discountAmount" value="0" min="0" oninput="calculateTotal()" class="glass-input w-full rounded-xl px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Payable (BDT)</label>
+                            <input type="number" id="billAmount" readonly required class="glass-input w-full rounded-xl px-3 py-2 text-sm font-bold text-amber-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Paid Amount (BDT)</label>
+                            <input type="number" id="paidAmount" min="0" placeholder="Blank = Full Paid" class="glass-input w-full rounded-xl px-3 py-2 text-sm">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-4 bg-slate-900/60 rounded-xl border border-blue-900/40">
+                            <label class="block text-xs font-bold text-sky-400 mb-2 uppercase tracking-wide">Doctor Visit Charges:</label>
+                            <div id="visitCheckboxContainer" class="space-y-3"></div>
+                        </div>
+                        <div class="p-4 bg-slate-900/60 rounded-xl border border-blue-900/40">
+                            <label class="block text-xs font-bold text-amber-400 mb-2 uppercase tracking-wide">Eye Tests & Services:</label>
+                            <div id="testCheckboxContainer" class="space-y-3"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between items-center pt-2">
+                        <button type="button" onclick="resetBillingForm()" id="cancelEditBtn" class="hidden bg-slate-700 hover:bg-slate-600 text-white font-medium px-4 py-2 rounded-xl text-sm transition-all">Cancel Edit</button>
+                        <button type="submit" id="saveBillBtn" class="ml-auto bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-500 hover:to-sky-400 text-white font-bold px-6 py-2.5 rounded-xl text-sm shadow-lg transition-all">Save Bill</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="glass-card p-6 rounded-2xl">
+                <div class="flex flex-col sm:flex-row justify-between items-center mb-4 gap-3">
+                    <h3 class="text-lg font-bold text-white">Patient Billing Records</h3>
+                    <div class="flex gap-2">
+                        <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all"><i class="fa-solid fa-file-excel"></i> Export CSV</button>
+                        <button onclick="exportAllBillsPDF()" class="bg-rose-600 hover:bg-rose-500 text-white px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all"><i class="fa-solid fa-file-pdf"></i> Print Summary</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead>
+                            <tr class="border-b border-blue-900/40 text-slate-400 text-xs uppercase tracking-wider">
+                                <th class="p-3">Date</th>
+                                <th class="p-3">Patient Details</th>
+                                <th class="p-3">Doctor & Ref</th>
+                                <th class="p-3">Services</th>
+                                <th class="p-3">Amount</th>
+                                <th class="p-3 text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="billTableBody" class="divide-y divide-blue-900/20"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. INVENTORY & STOCK MANAGEMENT TAB -->
+        <section id="medStock" class="tab-content space-y-6">
+            <!-- Medicine Stock -->
+            <div class="glass-card p-6 rounded-2xl">
+                <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-boxes-stacked text-teal-400"></i> Medicine Stock & Margin Analysis</h3>
+                <form id="stockForm" onsubmit="saveStockMedicine(event)" class="grid grid-cols-1 sm:grid-cols-4 lg:grid-cols-8 gap-4 mb-6 items-end">
+                    <div><label class="block text-xs text-slate-300 mb-1">Name</label><input type="text" id="stockName" required class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                    <div><label class="block text-xs text-slate-300 mb-1">Category</label><input type="text" id="stockCategory" class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                    <div><label class="block text-xs text-slate-300 mb-1">Qty</label><input type="number" id="stockQty" required class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                    <div>
+                        <label class="block text-xs text-slate-300 mb-1">Cost Price</label>
+                        <input type="number" step="any" id="stockCost" oninput="updateStockProfit()" class="glass-input w-full rounded-xl p-2.5 text-sm">
+                        <p id="stockProfit" class="text-xs text-emerald-400 mt-1 font-bold"></p>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-300 mb-1">Sales Price</label>
+                        <input type="number" step="any" oninput="updateStockProfit()" id="stockPrice" required class="glass-input w-full rounded-xl p-2.5 text-sm">
+                    </div>
+                    <div><label class="block text-xs text-slate-300 mb-1">Expiry Date</label><input type="date" id="stockExpiry" class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                    <div><label class="block text-xs text-slate-300 mb-1">Alert Qty &le;</label><input type="number" id="stockMin" placeholder="10" class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                    <div class="flex gap-2 justify-end">
+                        <button type="button" onclick="resetStockForm()" id="cancelStockEditBtn" class="hidden bg-slate-700 text-white px-3 py-2.5 rounded-xl text-xs font-semibold">Cancel</button>
+                        <button type="submit" id="saveStockBtn" class="w-full bg-teal-600 hover:bg-teal-500 text-white rounded-xl py-2.5 text-sm font-bold shadow-lg transition-all">Add</button>
+                    </div>
+                </form>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead><tr class="border-b border-blue-900/40 text-slate-400 text-xs uppercase"><th class="p-3">Name</th><th class="p-3">Category</th><th class="p-3">Qty</th><th class="p-3">Cost Price</th><th class="p-3">Sales Price</th><th class="p-3">Profit %</th><th class="p-3">Expiry</th><th class="p-3 text-center">Action</th></tr></thead>
+                        <tbody id="stockTableBody" class="divide-y divide-blue-900/20"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Optical Frame & Glasses Stock -->
+            <div class="glass-card p-6 rounded-2xl">
+                <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-glasses text-purple-400"></i> Optical Frames Inventory & Profit Percentage</h3>
+                <form id="frameForm" onsubmit="saveFrame(event)" class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-6 items-end">
+                    <div><label class="block text-xs text-slate-300 mb-1">Frame Code</label><input type="text" id="frameCode" required placeholder="e.g. F-101" class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                    <div><label class="block text-xs text-slate-300 mb-1">Frame Name/Model</label><input type="text" id="frameName" required class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                    <div><label class="block text-xs text-slate-300 mb-1">Stock Qty</label><input type="number" id="frameQty" required class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                    <div><label class="block text-xs text-slate-300 mb-1">Cost Price (BDT)</label><input type="number" step="any" id="frameCost" oninput="updateFrameProfit()" class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                    <div>
+                        <label class="block text-xs text-slate-300 mb-1">Sales Price (BDT)</label>
+                        <input type="number" step="any" id="framePrice" required oninput="updateFrameProfit()" class="glass-input w-full rounded-xl p-2.5 text-sm">
+                        <p id="frameProfit" class="text-xs text-emerald-400 mt-1 font-bold"></p>
+                    </div>
+                    <div class="flex gap-2 justify-end">
+                        <button type="button" onclick="resetFrameForm()" id="cancelFrameBtn" class="hidden bg-slate-700 text-white px-3 py-2.5 rounded-xl text-xs font-semibold">Cancel</button>
+                        <button type="submit" id="saveFrameBtn" class="w-full bg-purple-600 hover:bg-purple-500 text-white rounded-xl py-2.5 text-sm font-bold shadow-lg transition-all">Add Frame</button>
+                    </div>
+                </form>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead><tr class="border-b border-blue-900/40 text-slate-400 text-xs uppercase"><th class="p-3">Code</th><th class="p-3">Name</th><th class="p-3">Qty</th><th class="p-3">Cost Price</th><th class="p-3">Sales Price</th><th class="p-3">Profit %</th><th class="p-3 text-center">Action</th></tr></thead>
+                        <tbody id="frameTableBody" class="divide-y divide-blue-900/20"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. MEDICINE SALES TAB -->
+        <section id="medicine" class="tab-content space-y-6">
+            <div class="glass-card p-6 rounded-2xl">
+                <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-pills text-emerald-400"></i> Direct Medicine Sales Entry</h3>
+                <form id="medicineForm" onsubmit="saveMedicineSale(event)" class="space-y-4 mb-6">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div><label class="block text-xs text-slate-300 mb-1">Date</label><input type="date" id="medDate" required class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                        <div><label class="block text-xs text-slate-300 mb-1">Customer / Patient</label><input type="text" id="medCustomer" required class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                        <div><label class="block text-xs text-slate-300 mb-1">Medicine Name</label><input type="text" id="medName" list="stockNames" required class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                        <div><label class="block text-xs text-slate-300 mb-1">Quantity</label><input type="text" id="medQty" required class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                        <div><label class="block text-xs text-slate-300 mb-1">Amount Total (BDT)</label><input type="number" id="medAmount" required class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                        <div class="flex gap-2 md:col-span-2 justify-end">
+                            <button type="button" onclick="resetMedicineForm()" id="cancelMedEditBtn" class="hidden bg-slate-700 text-white px-4 py-2.5 rounded-xl text-xs font-semibold">Cancel</button>
+                            <button type="submit" id="saveMedBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-lg transition-all">Save Sale</button>
+                        </div>
+                    </div>
+                </form>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead><tr class="border-b border-blue-900/40 text-slate-400 text-xs uppercase"><th class="p-3">Date</th><th class="p-3">Customer</th><th class="p-3">Medicine</th><th class="p-3">Qty</th><th class="p-3">Amount</th><th class="p-3 text-center">Action</th></tr></thead>
+                        <tbody id="medicineTableBody" class="divide-y divide-blue-900/20"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. GLASSES SALES TAB -->
+        <section id="glasses" class="tab-content space-y-6">
+            <div class="glass-card p-6 rounded-2xl">
+                <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-glasses text-purple-400"></i> Glasses & Optical Counter Sales</h3>
+                <form id="glassesForm" onsubmit="saveGlassesSale(event)" class="space-y-4 mb-6">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div><label class="block text-xs text-slate-300 mb-1">Date</label><input type="date" id="glassDate" required class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                        <div><label class="block text-xs text-slate-300 mb-1">Customer / Patient Name</label><input type="text" id="glassCustomer" required class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                        <div><label class="block text-xs text-slate-300 mb-1">Frame / Glass Type</label><input type="text" id="glassType" list="frameNames" required class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                        <div><label class="block text-xs text-slate-300 mb-1">Lens Power Details</label><input type="text" id="glassPower" placeholder="e.g. SPH -1.25 / CYL -0.50" class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                        <div><label class="block text-xs text-slate-300 mb-1">Ref Doctor / Optometrist</label><input type="text" id="glassRef" placeholder="Dr. or Optometrist Name" class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                        <div><label class="block text-xs text-slate-300 mb-1">Sale Amount (BDT)</label><input type="number" id="glassAmount" required class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                        <div class="flex gap-2 justify-end">
+                            <button type="button" onclick="resetGlassesForm()" id="cancelGlassEditBtn" class="hidden bg-slate-700 text-white px-4 py-2.5 rounded-xl text-xs font-semibold">Cancel</button>
+                            <button type="submit" id="saveGlassBtn" class="bg-purple-600 hover:bg-purple-500 text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-lg transition-all">Save Glasses Sale</button>
+                        </div>
+                    </div>
+                </form>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead><tr class="border-b border-blue-900/40 text-slate-400 text-xs uppercase"><th class="p-3">Date</th><th class="p-3">Customer</th><th class="p-3">Type/Frame</th><th class="p-3">Power</th><th class="p-3">Ref Doctor/Optom</th><th class="p-3">Amount</th><th class="p-3 text-center">Action</th></tr></thead>
+                        <tbody id="glassesTableBody" class="divide-y divide-blue-900/20"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. REPORTS TAB -->
+        <section id="reports" class="tab-content space-y-6">
+            <div class="glass-card p-6 rounded-2xl">
+                <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-chart-column text-sky-400"></i> Overall Revenue & Activity Reports</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6 bg-slate-900/60 p-4 rounded-xl border border-blue-900/30">
+                    <div><label class="block text-xs text-slate-300 mb-1">Filter By Specific Date</label><input type="date" id="reportDateFilter" onchange="generateReport()" class="glass-input w-full rounded-xl px-3 py-2 text-sm"></div>
+                    <div class="flex items-end gap-2">
+                        <button onclick="resetReportFilter()" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded-xl text-xs font-semibold h-[38px] transition-all">Show All</button>
+                        <button onclick="printReport()" class="bg-sky-600 hover:bg-sky-500 text-white px-4 py-2 rounded-xl text-xs font-semibold h-[38px] flex items-center gap-2 transition-all"><i class="fa-solid fa-print"></i> Print Summary</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-6 gap-4 mb-6">
+                    <div class="bg-slate-900/80 border border-blue-900/40 p-4 rounded-xl"><p class="text-xs text-slate-400">Total Patients</p><h4 class="text-2xl font-black text-sky-400 mt-1" id="reportPatientCount">0</h4></div>
+                    <div class="bg-slate-900/80 border border-blue-900/40 p-4 rounded-xl"><p class="text-xs text-slate-400">Bill Collections</p><h4 class="text-2xl font-black text-blue-400 mt-1" id="reportTotalIncome">৳ 0</h4></div>
+                    <div class="bg-slate-900/80 border border-blue-900/40 p-4 rounded-xl"><p class="text-xs text-slate-400">Medicine</p><h4 class="text-2xl font-black text-emerald-400 mt-1" id="reportTotalMedicine">৳ 0</h4></div>
+                    <div class="bg-slate-900/80 border border-blue-900/40 p-4 rounded-xl"><p class="text-xs text-slate-400">Glasses</p><h4 class="text-2xl font-black text-purple-400 mt-1" id="reportTotalGlasses">৳ 0</h4></div>
+                    <div class="bg-slate-900/80 border border-blue-900/40 p-4 rounded-xl"><p class="text-xs text-slate-400">Expenses</p><h4 class="text-2xl font-black text-rose-400 mt-1" id="reportTotalExpense">৳ 0</h4></div>
+                    <div class="bg-slate-900/80 border border-blue-900/40 p-4 rounded-xl"><p class="text-xs text-slate-400">Net Revenue</p><h4 class="text-2xl font-black text-amber-400 mt-1" id="reportNetIncome">৳ 0</h4></div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead><tr class="border-b border-blue-900/40 text-slate-400 text-xs uppercase"><th class="p-3">Date</th><th class="p-3">Name</th><th class="p-3">Mobile / Age</th><th class="p-3">Services / Items</th><th class="p-3 text-right">Amount</th></tr></thead>
+                        <tbody id="reportTableBody" class="divide-y divide-blue-900/20"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. EXPENSES TAB -->
+        <section id="expense" class="tab-content space-y-6">
+            <div class="glass-card p-6 rounded-2xl">
+                <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-wallet text-rose-400"></i> Hospital Operational Expenses</h3>
+                <form id="expenseForm" onsubmit="saveExpense(event)" class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4 items-end">
+                    <div><label class="block text-xs text-slate-300 mb-1">Date</label><input type="date" id="expDate" required class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                    <div><label class="block text-xs text-slate-300 mb-1">Description / Head</label><input type="text" id="expReason" required class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                    <div><label class="block text-xs text-slate-300 mb-1">Amount (BDT)</label><input type="number" id="expAmount" required class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                    <div class="flex gap-2 justify-end">
+                        <button type="button" onclick="resetExpenseForm()" id="cancelExpEditBtn" class="hidden bg-slate-700 text-white px-4 py-2.5 rounded-xl text-xs font-semibold">Cancel</button>
+                        <button type="submit" id="saveExpBtn" class="w-full bg-rose-600 hover:bg-rose-500 text-white rounded-xl py-2.5 text-sm font-bold shadow-lg transition-all">Add Expense</button>
+                    </div>
+                </form>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead><tr class="border-b border-blue-900/40 text-slate-400 text-xs uppercase"><th class="p-3">Date</th><th class="p-3">Description</th><th class="p-3">Amount</th><th class="p-3 text-center">Action</th></tr></thead>
+                        <tbody id="expenseTableBody" class="divide-y divide-blue-900/20"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 8. PATIENTS TAB -->
+        <section id="patients" class="tab-content space-y-6">
+            <div class="glass-card p-6 rounded-2xl">
+                <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-users text-sky-400"></i> Patient Database Search & History</h3>
+                <input id="patSearch" oninput="renderPatients()" placeholder="Search patient by name or phone number..." class="glass-input w-full rounded-xl p-3 text-sm">
+                <div id="patResults" class="mt-4 space-y-3"></div>
+            </div>
+        </section>
+
+        <!-- 9. CASH CLOSING TAB -->
+        <section id="cash" class="tab-content space-y-6">
+            <div class="glass-card p-6 rounded-2xl">
+                <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-cash-register text-emerald-400"></i> Daily Cash Register Closing</h3>
+                <div class="max-w-xs mb-4">
+                    <label class="block text-xs text-slate-300 mb-1">Select Date</label>
+                    <input type="date" id="cashDate" onchange="renderCash()" class="glass-input w-full rounded-xl p-2.5 text-sm">
+                </div>
+                <div id="cashSummary" class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4"></div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                    <div><label class="block text-xs text-slate-300 mb-1">Physical Counted Cash</label><input type="number" id="cashCounted" class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                    <div><label class="block text-xs text-slate-300 mb-1">Closing Remarks/Note</label><input id="cashNote" class="glass-input w-full rounded-xl p-2.5 text-sm"></div>
+                    <button onclick="saveClosing()" class="bg-blue-600 hover:bg-blue-500 text-white rounded-xl px-4 py-2.5 text-sm font-bold shadow-lg transition-all">Save Register Closing</button>
+                </div>
+                <p id="cashSaved" class="text-xs text-amber-400 mt-3 font-semibold"></p>
+            </div>
+            <div class="glass-card p-6 rounded-2xl">
+                <h3 class="text-sm font-bold text-white mb-3">Historical Cash Closings</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead><tr class="border-b border-blue-900/40 text-slate-400 text-xs uppercase"><th class="p-3">Date</th><th class="p-3">Expected</th><th class="p-3">Counted</th><th class="p-3">Variance</th><th class="p-3">Note</th><th class="p-3">By</th></tr></thead>
+                        <tbody id="cashHistory" class="divide-y divide-blue-900/20"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 10. PROFIT & LOSS & DOCTOR REPORT TAB -->
+        <section id="analysis" class="tab-content space-y-6">
+            <div class="glass-card p-6 rounded-2xl">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2"><i class="fa-solid fa-scale-balanced text-amber-400"></i> Financial Profit & Loss Statement</h3>
+                    <input type="month" id="anMonth" onchange="renderAnalysis()" class="glass-input rounded-xl p-2 text-sm">
+                </div>
+                <div id="anCards" class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4"></div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead><tr class="border-b border-blue-900/40 text-slate-400 text-xs uppercase"><th class="p-3">Date</th><th class="p-3">Bill Collection</th><th class="p-3">Medicine</th><th class="p-3">Glasses</th><th class="p-3">Expense</th><th class="p-3">Net Profit</th></tr></thead>
+                        <tbody id="anDaily" class="divide-y divide-blue-900/20"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Doctor & Optometrist Performance Breakdown -->
+            <div class="glass-card p-6 rounded-2xl">
+                <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2"><i class="fa-solid fa-user-doctor text-sky-400"></i> Doctor & Optometrist Referral Report (Selected Month)</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead><tr class="border-b border-blue-900/40 text-slate-400 text-xs uppercase"><th class="p-3">Doctor / Ref Optom</th><th class="p-3">Role</th><th class="p-3">Patients</th><th class="p-3">Total Billed</th><th class="p-3">Discounts</th><th class="p-3">Collected</th><th class="p-3">Due</th></tr></thead>
+                        <tbody id="anDoctors" class="divide-y divide-blue-900/20"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 11. SETTINGS & BACKUP TAB -->
+        <section id="settings" class="tab-content space-y-6">
+            <div class="glass-card p-6 rounded-2xl">
+                <h3 class="text-lg font-bold text-white mb-4">Security PIN Management</h3>
+                <div class="max-w-sm space-y-3">
+                    <input type="password" inputmode="numeric" id="setAdminPin" placeholder="New Admin PIN (4-8 digits)" class="glass-input w-full rounded-xl p-2.5 text-sm">
+                    <input type="password" inputmode="numeric" id="setStaffPin" placeholder="New Staff PIN (4-8 digits)" class="glass-input w-full rounded-xl p-2.5 text-sm">
+                    <label class="text-xs text-slate-300 flex items-center gap-2"><input type="checkbox" id="clearStaff" class="rounded border-blue-900"> Disable Staff PIN</label>
+                    <button onclick="savePins()" class="bg-blue-600 hover:bg-blue-500 text-white rounded-xl px-4 py-2.5 text-sm font-bold shadow-lg transition-all">Update Security PINs</button>
+                </div>
+            </div>
+            <div class="glass-card p-6 rounded-2xl">
+                <h3 class="text-lg font-bold text-white mb-2">Data Backup & Local System Restore</h3>
+                <p class="text-xs text-slate-400 mb-4">Download complete hospital JSON backups for safety or restore onto local storage.</p>
+                <div class="flex flex-wrap gap-3">
+                    <button onclick="backupAll()" class="bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl px-4 py-2.5 text-sm font-bold shadow-lg transition-all flex items-center gap-2"><i class="fa-solid fa-download"></i> Download Full Backup</button>
+                    <label class="bg-slate-700 hover:bg-slate-600 text-white rounded-xl px-4 py-2.5 text-sm font-bold cursor-pointer transition-all flex items-center gap-2"><i class="fa-solid fa-upload"></i> Restore Backup File<input type="file" accept=".json" class="hidden" onchange="restoreAll(this)"></label>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Pin Lock Modal Overlay -->
+    <div id="lockScreen" class="fixed inset-0 z-[100] bg-[#070d1d] flex items-center justify-center p-4 no-print">
+        <div class="glass-card p-6 rounded-2xl shadow-2xl w-full max-w-sm space-y-4 border border-blue-500/30">
+            <div class="text-center">
+                <div class="w-12 h-12 bg-blue-600/20 border border-blue-500/40 rounded-full flex items-center justify-center mx-auto mb-2 text-blue-400">
+                    <i class="fa-solid fa-shield-halved text-2xl"></i>
+                </div>
+                <h2 id="lockTitle" class="text-xl font-extrabold text-white">System Security Login</h2>
+            </div>
+            <select id="lockRole" class="glass-input w-full rounded-xl p-2.5 text-sm">
+                <option value="admin">Admin</option>
+                <option value="staff">Staff</option>
+            </select>
+            <input id="lockPin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN Code" onkeydown="if(event.key==='Enter')submitLock()" class="glass-input w-full rounded-xl p-2.5 text-sm text-center tracking-widest text-lg font-bold">
+            <input id="lockPin2" type="password" inputmode="numeric" maxlength="8" placeholder="Confirm PIN Code" class="glass-input w-full rounded-xl p-2.5 text-sm text-center tracking-widest text-lg font-bold">
+            <p id="lockMsg" class="text-xs text-rose-400 font-bold text-center"></p>
+            <button onclick="submitLock()" class="w-full bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-500 hover:to-sky-400 text-white rounded-xl px-4 py-2.5 text-sm font-bold shadow-lg transition-all">Unlock System</button>
+        </div>
+    </div>
+
+    <!-- Printable Dual Copy Payment Receipt Template -->
+    <div id="printReceiptArea" class="print-receipt-container">
+        <!-- Patient Copy -->
+        <div style="width: 48%; border: 1.5px solid #0284c7; border-radius: 8px; padding: 14px; font-size: 10px; background: #fff; color: #1e293b; position: relative;">
+            <div class="r-stamp" style="position: absolute; top: 75px; right: 30px; border: 2.5px solid #16a34a; color: #16a34a; font-size: 16px; font-weight: 900; padding: 3px 12px; border-radius: 6px; transform: rotate(-12deg);">PAID</div>
+            <div style="display: flex; justify-content: space-between; border-bottom: 2px solid #0284c7; padding-bottom: 6px; margin-bottom: 8px;">
+                <span style="font-weight: 800; color: #0284c7; text-transform: uppercase;">Islamia Eye Hospital</span>
+                <span style="background: #e0f2fe; color: #0369a1; padding: 2px 8px; border-radius: 20px; font-weight: 700;">Patient Copy</span>
+            </div>
+            <div style="text-align: center; font-weight: 800; font-size: 15px; margin-bottom: 1px;">শ্রীনগর ইসলামীয়া চক্ষু হাসপাতাল</div>
+            <div style="text-align: center; font-size: 8px; color: #64748b; margin-bottom: 8px;">এম. রহমান কমপ্লেক্স সংলগ্ন, মক্কা কমপ্লেক্স (নিচ তলা), শ্রীনগর, মুন্সিগঞ্জ | হটলাইন: 01935 212 357</div>
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px; margin-bottom: 8px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 4px;"><span><strong>Date:</strong> <span class="r-date"></span></span><span><strong>ID:</strong> <span class="r-id" style="color: #0284c7;"></span></span></div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 4px;"><span><strong>Name:</strong> <span class="r-name"></span></span><span><strong>Age:</strong> <span class="r-age"></span></span></div>
+                <div><strong>Address:</strong> <span class="r-address"></span></div>
+                <div style="display: flex; justify-content: space-between; border-top: 1px dashed #cbd5e1; padding-top: 4px; margin-top: 2px;"><span><strong>Mobile:</strong> <span class="r-phone"></span></span><span><strong>Doctor:</strong> <span class="r-doctor"></span></span></div>
+            </div>
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px;">
+                <thead><tr style="background: #0284c7; color: white; font-size: 8.5px;"><th style="padding: 5px; text-align: center;">SL</th><th style="padding: 5px; text-align: left;">Description</th><th style="padding: 5px; text-align: right;">Fee</th></tr></thead>
+                <tbody class="r-services-table-body"></tbody>
+            </table>
+            <div style="display: flex; justify-content: space-between; background: #eff6ff; padding: 6px 10px; border-radius: 6px; font-weight: bold; margin-bottom: 15px;">
+                <span>Total Payable:</span><span style="color: #0284c7;">৳ <span class="r-amount-total">0</span></span>
+            </div>
+            <div style="display: flex; justify-content: flex-end; text-align: center;">
+                <div style="border-top: 1.5px solid #0284c7; width: 150px; padding-top: 4px;"><div style="font-weight: 800;">Manager</div></div>
+            </div>
+        </div>
+        <!-- Hospital Counterfoil Copy -->
+        <div style="width: 48%; border: 1.5px solid #d97706; border-radius: 8px; padding: 14px; font-size: 10px; background: #fff; color: #1e293b; position: relative;">
+            <div class="r-stamp" style="position: absolute; top: 75px; right: 30px; border: 2.5px solid #16a34a; color: #16a34a; font-size: 16px; font-weight: 900; padding: 3px 12px; border-radius: 6px; transform: rotate(-12deg);">PAID</div>
+            <div style="display: flex; justify-content: space-between; border-bottom: 2px solid #d97706; padding-bottom: 6px; margin-bottom: 8px;">
+                <span style="font-weight: 800; color: #d97706; text-transform: uppercase;">Islamia Eye Hospital</span>
+                <span style="background: #fef3c7; color: #d97706; padding: 2px 8px; border-radius: 20px; font-weight: 700;">Counterfoil</span>
+            </div>
+            <div style="text-align: center; font-weight: 800; font-size: 15px; margin-bottom: 1px;">শ্রীনগর ইসলামীয়া চক্ষু হাসপাতাল</div>
+            <div style="text-align: center; font-size: 8px; color: #64748b; margin-bottom: 8px;">এম. রহমান কমপ্লেক্স সংলগ্ন, মক্কা কমপ্লেক্স (নিচ তলা), শ্রীনগর, মুন্সিগঞ্জ | হটলাইন: 01935 212 357</div>
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px; margin-bottom: 8px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 4px;"><span><strong>Date:</strong> <span class="r-date"></span></span><span><strong>ID:</strong> <span class="r-id" style="color: #d97706;"></span></span></div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 4px;"><span><strong>Name:</strong> <span class="r-name"></span></span><span><strong>Age:</strong> <span class="r-age"></span></span></div>
+                <div><strong>Address:</strong> <span class="r-address"></span></div>
+                <div style="display: flex; justify-content: space-between; border-top: 1px dashed #cbd5e1; padding-top: 4px; margin-top: 2px;"><span><strong>Mobile:</strong> <span class="r-phone"></span></span><span><strong>Doctor:</strong> <span class="r-doctor"></span></span></div>
+            </div>
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px;">
+                <thead><tr style="background: #d97706; color: white; font-size: 8.5px;"><th style="padding: 5px; text-align: center;">SL</th><th style="padding: 5px; text-align: left;">Description</th><th style="padding: 5px; text-align: right;">Fee</th></tr></thead>
+                <tbody class="r-services-table-body"></tbody>
+            </table>
+            <div style="display: flex; justify-content: space-between; background: #fffbeb; padding: 6px 10px; border-radius: 6px; font-weight: bold; margin-bottom: 15px;">
+                <span>Total Payable:</span><span style="color: #d97706;">৳ <span class="r-amount-total">0</span></span>
+            </div>
+            <div style="display: flex; justify-content: flex-end; text-align: center;">
+                <div style="border-top: 1.5px solid #d97706; width: 150px; padding-top: 4px;"><div style="font-weight: 800;">Manager</div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Printable Full Report Summary -->
+    <div id="printReportArea" class="print-report-container p-6">
+        <div style="text-align: center; border-bottom: 2px solid #1e3a8a; padding-bottom: 8px; margin-bottom: 15px;">
+            <h2 style="font-size: 18px; font-weight: bold; color: #1e3a8a; margin: 0;">শ্রীনগর ইসলামীয়া চক্ষু হাসপাতাল</h2>
+            <p style="font-size: 10px; color: #555; margin: 2px 0;">এম. রহমান কমপ্লেক্স সংলগ্ন, মক্কা কমপ্লেক্স (নিচ তলা), শ্রীনগর, মুন্সিগঞ্জ | হটলাইন: 01935 212 357</p>
+            <h3 style="font-size: 14px; font-weight: bold; color: #0284c7; margin-top: 5px;" id="printReportTitle">Hospital Summary Report</h3>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 10px; font-weight: bold; background: #f8fafc; padding: 6px; border: 1px solid #e2e8f0;">
+            <span>Patients: <span id="pRepCount" style="color: #0284c7;">0</span></span>
+            <span>Collection: <span id="pRepIncome" style="color: #1e3a8a;">৳ 0</span></span>
+            <span>Medicine: <span id="pRepMedicine" style="color: #16a34a;">৳ 0</span></span>
+            <span>Glasses: <span id="pRepGlasses" style="color: #9333ea;">৳ 0</span></span>
+            <span>Expense: <span id="pRepExpense" style="color: #dc2626;">৳ 0</span></span>
+            <span>Net: <span id="pRepNetIncome" style="color: #d97706;">৳ 0</span></span>
+        </div>
+        <table style="width: 100%; border-collapse: collapse; font-size: 10px; margin-bottom: 20px;">
+            <thead><tr style="background: #1e3a8a; color: white;"><th style="border: 1px solid #cbd5e1; padding: 6px;">Date</th><th style="border: 1px solid #cbd5e1; padding: 6px;">Name</th><th style="border: 1px solid #cbd5e1; padding: 6px;">Mobile / Age</th><th style="border: 1px solid #cbd5e1; padding: 6px;">Services</th><th style="border: 1px solid #cbd5e1; padding: 6px; text-align: right;">Amount</th></tr></thead>
+            <tbody id="printReportTableBody"></tbody>
+        </table>
+        <div>
+            <h4 style="font-size: 12px; font-weight: bold; color: #dc2626; margin-bottom: 6px; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px;">Expense Details</h4>
+            <table style="width: 100%; border-collapse: collapse; font-size: 10px;">
+                <thead><tr style="background: #7f1d1d; color: white;"><th style="border: 1px solid #cbd5e1; padding: 6px;">Date</th><th style="border: 1px solid #cbd5e1; padding: 6px;">Description</th><th style="border: 1px solid #cbd5e1; padding: 6px; text-align: right;">Amount</th></tr></thead>
+                <tbody id="printExpenseTableBody"><tr><td colspan="3" style="border: 1px solid #cbd5e1; padding: 6px; text-align: center; color: #666;">No expenses recorded</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Datalist Options -->
+    <datalist id="frameNames"></datalist>
+    <datalist id="stockNames"></datalist>
+
+    <!-- Core JavaScript Logic & Updated Real-time Firestore Integration -->
+    <script>
+        let role = null;
+        let db = null;
+        
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyYOUR_ACTUAL_API_KEY_HERE",
+            authDomain: "sreenagar-eye-hospital.firebaseapp.com",
+            projectId: "sreenagar-eye-hospital",
+            storageBucket: "sreenagar-eye-hospital.appspot.com",
+            messagingSenderId: "123456789012",
+            appId: "1:123456789012:web:abcdef123456789"
+        };
+
+        // Initialize Firebase with persistence and fallbacks
+        function initFirebase() {
+            try {
+                if (typeof firebase !== "undefined" && !/YOUR_ACTUAL_API_KEY_HERE/.test(firebaseConfig.apiKey)) {
+                    if (!firebase.apps.length) {
+                        firebase.initializeApp(firebaseConfig);
+                    }
+                    db = firebase.firestore();
+                    db.enablePersistence().catch(err => {
+                        if (err.code == 'failed-precondition') {
+                            console.warn('Multiple tabs open, persistence disabled');
+                        } else if (err.code == 'unimplemented') {
+                            console.warn('Browser does not support persistence');
+                        }
+                    });
+                } else {
+                    console.warn("Firebase configuration keys need to be filled. Running on LocalStorage fallback mode.");
+                }
+            } catch (e) {
+                console.warn("Firebase initialization fallback active.", e);
+            }
+        }
+
+        // Initialize Dates
+        ['billDate', 'medDate', 'glassDate', 'expDate'].forEach(id => {
+            const el = document.getElementById(id);
+            if(el) el.value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
+        });
+
+        // Services & Test Config
+        const visitList = [{ id: "v1", name: "Doctor Visit Fee", price: 100 }];
+        // Price list of the hospital pad. "old" items only show while editing an earlier bill.
+        const testList = [
+            { id: 1, name: "SPT", price: 300 }, { id: 2, name: "Fluorescein Test", price: 200 },
+            { id: 3, name: "Schirmer Tear Test", price: 200 }, { id: 4, name: "NCT, IOP", price: 200 },
+            { id: 5, name: "IOP", price: 100, old: true }, { id: 6, name: "ফরেন বডি রিমুভ (নরমাল)", price: 200 },
+            { id: 7, name: "ফরেন বডি রিমুভ (OT)", price: 1500 }, { id: 8, name: "ব্যান্ডেজ", price: 150 },
+            { id: 9, name: "Others", price: 0 }
+        ];
+
+        function initServicesUI() {
+            const visitContainer = document.getElementById('visitCheckboxContainer');
+            const testContainer = document.getElementById('testCheckboxContainer');
+            const dashVisitContainer = document.getElementById('visitFeeContainer');
+            const dashTestContainer = document.getElementById('testListContainer');
+
+            if(visitContainer) visitContainer.innerHTML = '';
+            if(testContainer) testContainer.innerHTML = '';
+            if(dashVisitContainer) dashVisitContainer.innerHTML = '';
+            if(dashTestContainer) dashTestContainer.innerHTML = '';
+
+            visitList.forEach(item => {
+                if(visitContainer) visitContainer.innerHTML += `<div class="flex items-center justify-between gap-2 bg-[#080e1e] p-2.5 rounded-xl border border-blue-900/30"><label class="flex items-center space-x-2 text-sm cursor-pointer flex-grow"><input type="checkbox" name="service" value="${item.name}" data-index="${item.id}" onchange="calculateTotal()" class="rounded border-blue-900 text-blue-600 w-4 h-4"><span class="text-xs font-semibold">${item.name}</span></label><input type="number" id="price_${item.id}" value="${item.price}" oninput="calculateTotal()" class="w-24 bg-[#111c38] border border-blue-900/40 rounded-lg px-2 py-1 text-xs text-amber-400 font-bold outline-none text-right"></div>`;
+                if(dashVisitContainer) dashVisitContainer.innerHTML += `<div class="p-3 bg-[#080e1e]/60 rounded-xl border border-blue-900/30 flex items-center justify-between"><span class="text-xs"><i class="fa-solid fa-user-doctor text-sky-400"></i> ${item.name}</span><span class="font-bold text-amber-400 text-xs">৳${item.price}</span></div>`;
+            });
+
+            testList.forEach(item => {
+                const no = testList.filter(t => !t.old).indexOf(item) + 1 || "";
+                if(testContainer) testContainer.innerHTML += `<div class="${item.old ? 'hidden' : 'flex'} items-center justify-between gap-2 bg-[#080e1e] p-2.5 rounded-xl border border-blue-900/30"><label class="flex items-center space-x-2 text-sm cursor-pointer flex-grow"><input type="checkbox" name="service" value="${item.name}" data-index="${item.id}" onchange="calculateTotal()" class="rounded border-blue-900 text-blue-600 w-4 h-4"><span class="text-xs"><strong>${no}.</strong> ${item.name}</span></label><input type="number" id="price_${item.id}" value="${item.price}" oninput="calculateTotal()" class="w-24 bg-[#111c38] border border-blue-900/40 rounded-lg px-2 py-1 text-xs text-amber-400 font-bold outline-none text-right"></div>`;
+                if(item.name !== "Others" && !item.old && dashTestContainer) {
+                    dashTestContainer.innerHTML += `<div class="p-3 bg-[#080e1e]/60 rounded-xl border border-blue-900/30 flex items-center justify-between"><span class="text-xs"><i class="fa-solid fa-circle-check text-blue-400"></i> ${no}. ${item.name}</span><span class="font-bold text-amber-400 text-xs">৳${item.price}</span></div>`;
+                }
+            });
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            const targetTab = document.getElementById(tabId);
+            if (targetTab) targetTab.classList.add('active');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.className = "nav-btn px-4 py-2 rounded-xl font-medium text-sm text-slate-300 hover:bg-blue-950/50 hover:text-white whitespace-nowrap flex items-center gap-2 transition-all");
+            const activeBtn = document.getElementById('nav-' + tabId);
+            if (activeBtn) activeBtn.className = "nav-btn px-4 py-2 rounded-xl font-semibold text-sm bg-gradient-to-r from-blue-600 to-sky-500 text-white whitespace-nowrap flex items-center gap-2 shadow-lg transition-all";
+            if(tabId === 'reports') generateReport();
+            if(tabId === 'analysis') renderAnalysis();
+            if(tabId === 'cash') renderCash();
+            if(tabId === 'patients') renderPatients();
+        }
+
+        let bills = [], stockMedicines = [], medicines = [], glasses = [], expenses = [], frames = [], closings = [];
+        let editingBillId = null, editingStockId = null, editingMedId = null, editingGlassId = null, editingExpId = null, editingFrameId = null;
+
+        function initFirebaseSync() {
+            initFirebase();
+            if (!db) {
+                const dot = document.getElementById('syncDot');
+                const txt = document.getElementById('syncText');
+                if(dot) dot.className = "w-2.5 h-2.5 rounded-full bg-amber-500";
+                if(txt) txt.innerText = "Local Mode Active";
+                loadFromLocalStorageFallback();
+                return;
+            }
+
+            const txt = document.getElementById('syncText');
+            if(txt) txt.innerText = "Syncing Cloud...";
+
+            // Real-time Sync across devices
+            db.collection("bills").orderBy("id", "desc").onSnapshot(s => { 
+                bills = s.docs.map(d => d.data()); 
+                renderBills(); 
+                updateDashboard(); 
+                updateSyncUI(true); 
+            }, () => updateSyncUI(false));
+
+            db.collection("stockMedicines").onSnapshot(s => { 
+                stockMedicines = s.docs.map(d => d.data()); 
+                renderStockMedicines(); 
+            });
+
+            db.collection("medicines").orderBy("id", "desc").onSnapshot(s => { 
+                medicines = s.docs.map(d => d.data()); 
+                renderMedicines(); 
+                updateDashboard(); 
+            });
+
+            db.collection("glasses").orderBy("id", "desc").onSnapshot(s => { 
+                glasses = s.docs.map(d => d.data()); 
+                renderGlasses(); 
+                updateDashboard(); 
+            });
+
+            db.collection("expenses").orderBy("id", "desc").onSnapshot(s => { 
+                expenses = s.docs.map(d => d.data()); 
+                renderExpenses(); 
+                updateDashboard(); 
+            });
+
+            db.collection("frames").onSnapshot(s => { 
+                frames = s.docs.map(d => d.data()); 
+                renderFrames(); 
+            });
+
+            db.collection("closings").onSnapshot(s => { 
+                closings = s.docs.map(d => d.data()); 
+                refreshActiveTab();
+            });
+        }
+
+        function updateSyncUI(isOnline) {
+            const dot = document.getElementById('syncDot');
+            const txt = document.getElementById('syncText');
+            if(dot) dot.className = `w-2.5 h-2.5 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-amber-500'}`;
+            if(txt) txt.innerText = isOnline ? "Cloud Live Synced" : "Offline Storage";
+        }
+
+        function loadFromLocalStorageFallback() {
+            const g = k => JSON.parse(localStorage.getItem(k)) || [];
+            bills = g('max_bills'); 
+            stockMedicines = g('max_stock_medicines'); 
+            medicines = g('max_medicines'); 
+            glasses = g('max_glasses'); 
+            expenses = g('max_expenses'); 
+            frames = g('max_frames'); 
+            closings = g('max_closings');
+            renderAll();
+        }
+
+        const COLS = { bills: 'max_bills', stockMedicines: 'max_stock_medicines', medicines: 'max_medicines', glasses: 'max_glasses', expenses: 'max_expenses', frames: 'max_frames', closings: 'max_closings' };
+        const getArr = c => ({ bills, stockMedicines, medicines, glasses, expenses, frames, closings })[c];
+        
+        function renderAll() { 
+            renderBills(); 
+            renderStockMedicines(); 
+            renderMedicines(); 
+            renderGlasses(); 
+            renderExpenses(); 
+            renderFrames(); 
+            updateDashboard(); 
+            refreshActiveTab();
+        }
+
+        function refreshActiveTab() {
+            const id = document.querySelector('.tab-content.active')?.id;
+            ({ reports: generateReport, analysis: renderAnalysis, cash: renderCash, patients: renderPatients })[id]?.();
+        }
+
+        async function saveDataToFirestore(col, id, data) {
+            if (db) { 
+                try { 
+                    await db.collection(col).doc(String(id)).set(data, { merge: true }); 
+                } catch (e) { 
+                    console.error("Firestore Save Error: ", e); 
+                } 
+                return; 
+            }
+            const a = getArr(col), i = a.findIndex(x => x.id == id); 
+            if (i >= 0) a[i] = data; else a.unshift(data);
+            localStorage.setItem(COLS[col], JSON.stringify(a)); 
+            renderAll();
+        }
+
+        async function deleteDataFromFirestore(col, id) {
+            if (role !== 'admin') return alert('Only admin can delete records.');
+            if (!confirm('Delete this record?')) return;
+            if (db) { 
+                try { 
+                    await db.collection(col).doc(String(id)).delete(); 
+                } catch (e) { 
+                    console.error("Firestore Delete Error: ", e); 
+                } 
+                return; 
+            }
+            const a = getArr(col), i = a.findIndex(x => x.id == id); 
+            if (i >= 0) a.splice(i, 1);
+            localStorage.setItem(COLS[col], JSON.stringify(a)); 
+            renderAll();
+        }
+
+        function calculateTotal() {
+            let subtotal = 0;
+            document.querySelectorAll('input[name="service"]:checked').forEach(cb => {
+                const pInput = document.getElementById('price_' + cb.getAttribute('data-index'));
+                subtotal += pInput ? parseFloat(pInput.value) || 0 : 0;
+            });
+            const total = Math.max(0, subtotal - (parseFloat(document.getElementById('discountAmount').value) || 0));
+            document.getElementById('billAmount').value = total;
+        }
+
+        function saveBill(e) {
+            e.preventDefault();
+            const rawDate = document.getElementById('billDate').value;
+            const services = [];
+            document.querySelectorAll('input[name="service"]:checked').forEach((cb, idx) => {
+                const id = cb.getAttribute('data-index');
+                services.push({ serial: idx + 1, id, name: cb.value, price: parseFloat(document.getElementById('price_' + id)?.value) || 0 });
+            });
+            if (services.length === 0) return alert('Please select at least a visit fee or a test!');
+
+            const billData = {
+                id: editingBillId || Date.now(),
+                date: rawDate ? new Date(rawDate).toLocaleDateString('en-GB') : new Date().toLocaleDateString('en-GB'),
+                rawDate, 
+                name: document.getElementById('patientName').value, 
+                age: document.getElementById('patientAge').value,
+                phone: document.getElementById('patientPhone').value, 
+                address: document.getElementById('patientAddress').value,
+                doctor: document.getElementById('doctorName').value, 
+                doctorType: document.getElementById('doctorType').value, 
+                reference: document.getElementById('refName').value, 
+                discount: parseFloat(document.getElementById('discountAmount').value) || 0,
+                services, 
+                amount: parseFloat(document.getElementById('billAmount').value)
+            };
+
+            const old = bills.find(x => x.id == editingBillId);
+            const pv = document.getElementById('paidAmount').value;
+            let pays = old && old.payments ? [...old.payments] : []; 
+            const cur = pays.reduce((a, p) => a + p.amount, 0);
+            const want = pv === '' ? billData.amount : Math.min(Math.max(parseFloat(pv) || 0, 0), billData.amount);
+            const diff = want - cur;
+            if (diff) pays.push({ rawDate: old ? todayISO() : (billData.rawDate || todayISO()), amount: diff }); 
+            billData.payments = pays;
+
+            saveDataToFirestore("bills", billData.id, billData);
+            resetBillingForm();
+        }
+
+        function resetBillingForm() {
+            editingBillId = null;
+            document.getElementById('billingForm').reset();
+            document.getElementById('billDate').value = todayISO();
+            document.getElementById('discountAmount').value = "0";
+            document.getElementById('billAmount').value = "";
+            document.querySelectorAll('input[name="service"]').forEach(cb => cb.checked = false);
+            initServicesUI();
+            document.getElementById('saveBillBtn').innerText = "Save Bill";
+            document.getElementById('cancelEditBtn').classList.add('hidden');
+        }
+
+        function billPaid(b) {
+            return (b.payments || []).reduce((sum, p) => sum + (p.amount || 0), 0);
+        }
+
+        function billDue(b) {
+            return Math.max(0, (b.amount || 0) - billPaid(b));
+        }
+
+        function renderBills() {
+            const table = document.getElementById('billTableBody');
+            if(!table) return;
+            table.innerHTML = bills.length === 0 ? `<tr><td colspan="6" class="p-6 text-center text-slate-500">No billing records found</td></tr>` : 
+            bills.map(b => `<tr class="hover:bg-[#080e1e]/40 transition-colors"><td class="p-3 text-slate-400 text-xs">${b.date}</td><td class="p-3 font-medium text-white">${b.name} <span class="text-amber-400 text-xs">(Age: ${b.age || '-'})</span><br><span class="text-xs text-slate-400">${b.address || ''}</span></td><td class="p-3 text-slate-300 text-xs">${b.doctor}${b.doctorType?`<br><span class="text-sky-400 font-semibold">${b.doctorType}</span>`:''}${b.reference?`<br><span class="text-amber-300">Ref: ${b.reference}</span>`:''}</td><td class="p-3 text-slate-300 text-xs">${b.services?.map(s => `${s.name} (৳${s.price})`).join(', ') || ''}</td><td class="p-3 font-bold text-sky-400">৳ ${b.amount}${billDue(b) > 0 ? `<span class="block text-amber-400 text-xs">Due ৳${billDue(b)}</span>` : ''}</td><td class="p-3 text-center">${billDue(b) > 0 ? `<button onclick="collectDue(${b.id})" class="text-emerald-400 hover:text-emerald-300 mr-2" title="Collect due"><i class="fa-solid fa-hand-holding-dollar"></i></button>` : ''}<button onclick="printBill(${b.id})" class="text-amber-400 hover:text-amber-300 mr-2"><i class="fa-solid fa-print"></i></button><button onclick="editBill(${b.id})" class="text-sky-400 hover:text-sky-300 mr-2"><i class="fa-solid fa-pen-to-square"></i></button><button onclick="deleteDataFromFirestore('bills', ${b.id})" class="text-rose-400 hover:text-rose-300"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('');
+        }
+
+        function saveStockMedicine(e) {
+            e.preventDefault();
+            const data = { id: editingStockId || Date.now(), name: document.getElementById('stockName').value, category: document.getElementById('stockCategory').value, qty: parseInt(document.getElementById('stockQty').value) || 0, price: parseFloat(document.getElementById('stockPrice').value) || 0, cost: parseFloat(document.getElementById('stockCost').value) || 0, expiry: document.getElementById('stockExpiry').value, minQty: parseInt(document.getElementById('stockMin').value) || 10 };
+            saveDataToFirestore("stockMedicines", data.id, data);
+            resetStockForm();
+        }
+        function resetStockForm() {
+            editingStockId = null; document.getElementById('stockForm').reset();
+            document.getElementById('saveStockBtn').innerText = "Add"; document.getElementById('cancelStockEditBtn').classList.add('hidden');
+        }
+        
+        function pct(price, cost) {
+            if (!cost || cost <= 0) return '0%';
+            return Math.round(((price - cost) / cost) * 100) + '%';
+        }
+
+        function stockState(s) {
+            const low = s.qty <= (s.minQty || 10);
+            let exp = false, soon = false;
+            if (s.expiry) {
+                const exDate = new Date(s.expiry);
+                const today = new Date();
+                const diffDays = Math.ceil((exDate - today) / (1000 * 60 * 60 * 24));
+                if (diffDays <= 0) exp = true;
+                else if (diffDays <= 30) soon = true;
+            }
+            return { low, exp, soon };
+        }
+
+        function renderStockMedicines() {
+            const table = document.getElementById('stockTableBody');
+            if(!table) return;
+            table.innerHTML = stockMedicines.length === 0 ? `<tr><td colspan="8" class="p-6 text-center text-slate-500">No medicine stock added</td></tr>` :
+            stockMedicines.map(s => {
+                const st = stockState(s);
+                let badge = '';
+                if(st.exp) badge = `<span class="bg-rose-900/60 text-rose-300 text-[10px] px-2 py-0.5 rounded font-bold ml-1">Expired</span>`;
+                else if(st.soon) badge = `<span class="bg-amber-900/60 text-amber-300 text-[10px] px-2 py-0.5 rounded font-bold ml-1">Expiring Soon</span>`;
+                return `<tr class="hover:bg-[#080e1e]/40 transition-colors"><td class="p-3 font-semibold text-white">${s.name} ${badge}</td><td class="p-3 text-slate-300 text-xs">${s.category || '-'}</td><td class="p-3 font-bold ${st.low ? 'text-rose-400' : 'text-slate-200'}">${s.qty}</td><td class="p-3 text-slate-300 text-xs">৳${s.cost||0}</td><td class="p-3 font-bold text-teal-400">৳${s.price}</td><td class="p-3 text-emerald-400 font-bold text-xs">${pct(s.price, s.cost)}</td><td class="p-3 text-slate-400 text-xs">${s.expiry||'-'}</td><td class="p-3 text-center"><button onclick="editStock(${s.id})" class="text-sky-400 hover:text-sky-300 mr-2"><i class="fa-solid fa-pen-to-square"></i></button><button onclick="deleteDataFromFirestore('stockMedicines', ${s.id})" class="text-rose-400 hover:text-rose-300"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+            }).join('');
+
+            const dl = document.getElementById('stockNames');
+            if(dl) dl.innerHTML = stockMedicines.map(s => `<option value="${s.name}">`).join('');
+        }
+
+        function updateStockProfit() {
+            const c = parseFloat(document.getElementById('stockCost').value)||0;
+            const p = parseFloat(document.getElementById('stockPrice').value)||0;
+            document.getElementById('stockProfit').innerText = c>0 ? `Profit Margin: ${pct(p, c)}` : '';
+        }
+
+        // Optical Frames Stock
+        function saveFrame(e) {
+            e.preventDefault();
+            const data = { id: editingFrameId || Date.now(), code: document.getElementById('frameCode').value, name: document.getElementById('frameName').value, qty: parseInt(document.getElementById('frameQty').value) || 0, cost: parseFloat(document.getElementById('frameCost').value) || 0, price: parseFloat(document.getElementById('framePrice').value) || 0 };
+            saveDataToFirestore("frames", data.id, data);
+            resetFrameForm();
+        }
+        function resetFrameForm() {
+            editingFrameId = null; document.getElementById('frameForm').reset();
+            document.getElementById('saveFrameBtn').innerText = "Add Frame"; document.getElementById('cancelFrameBtn').classList.add('hidden');
+        }
+        function updateFrameProfit() {
+            const c = parseFloat(document.getElementById('frameCost').value)||0;
+            const p = parseFloat(document.getElementById('framePrice').value)||0;
+            document.getElementById('frameProfit').innerText = c>0 ? `Profit Margin: ${pct(p, c)}` : '';
+        }
+        function renderFrames() {
+            const table = document.getElementById('frameTableBody');
+            if(!table) return;
+            table.innerHTML = frames.length === 0 ? `<tr><td colspan="7" class="p-6 text-center text-slate-500">No frames in stock</td></tr>` :
+            frames.map(f => `<tr class="hover:bg-[#080e1e]/40 transition-colors"><td class="p-3 font-mono text-purple-400 font-bold">${f.code}</td><td class="p-3 font-semibold text-white">${f.name}</td><td class="p-3 font-bold text-slate-200">${f.qty}</td><td class="p-3 text-slate-300 text-xs">৳${f.cost||0}</td><td class="p-3 font-bold text-purple-400">৳${f.price}</td><td class="p-3 text-emerald-400 font-bold text-xs">${pct(f.price, f.cost)}</td><td class="p-3 text-center"><button onclick="editFrame(${f.id})" class="text-sky-400 hover:text-sky-300 mr-2"><i class="fa-solid fa-pen-to-square"></i></button><button onclick="deleteDataFromFirestore('frames', ${f.id})" class="text-rose-400 hover:text-rose-300"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('');
+
+            const dl = document.getElementById('frameNames');
+            if(dl) dl.innerHTML = frames.map(f => `<option value="${f.code} - ${f.name}">`).join('');
+        }
+
+        // Medicine Sales Entry
+        function saveMedicineSale(e) {
+            e.preventDefault();
+            const rawDate = document.getElementById('medDate').value;
+            const data = { id: editingMedId || Date.now(), date: rawDate ? new Date(rawDate).toLocaleDateString('en-GB') : new Date().toLocaleDateString('en-GB'), rawDate, customer: document.getElementById('medCustomer').value, name: document.getElementById('medName').value, qty: document.getElementById('medQty').value, amount: parseFloat(document.getElementById('medAmount').value) || 0 };
+            saveDataToFirestore("medicines", data.id, data);
+            resetMedicineForm();
+        }
+        function resetMedicineForm() {
+            editingMedId = null; document.getElementById('medicineForm').reset();
+            document.getElementById('medDate').value = todayISO();
+            document.getElementById('saveMedBtn').innerText = "Save Sale"; document.getElementById('cancelMedEditBtn').classList.add('hidden');
+        }
+        function renderMedicines() {
+            const table = document.getElementById('medicineTableBody');
+            if(!table) return;
+            table.innerHTML = medicines.length === 0 ? `<tr><td colspan="6" class="p-6 text-center text-slate-500">No medicine sales recorded</td></tr>` :
+            medicines.map(m => `<tr class="hover:bg-[#080e1e]/40 transition-colors"><td class="p-3 text-slate-400 text-xs">${m.date}</td><td class="p-3 font-medium text-white">${m.customer}</td><td class="p-3 text-slate-300">${m.name}</td><td class="p-3 text-slate-300 text-xs">${m.qty}</td><td class="p-3 font-bold text-emerald-400">৳ ${m.amount}</td><td class="p-3 text-center"><button onclick="editMedicine(${m.id})" class="text-sky-400 hover:text-sky-300 mr-2"><i class="fa-solid fa-pen-to-square"></i></button><button onclick="deleteDataFromFirestore('medicines', ${m.id})" class="text-rose-400 hover:text-rose-300"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('');
+        }
+
+        // Glasses Sales Entry
+        function saveGlassesSale(e) {
+            e.preventDefault();
+            const rawDate = document.getElementById('glassDate').value;
+            const data = { id: editingGlassId || Date.now(), date: rawDate ? new Date(rawDate).toLocaleDateString('en-GB') : new Date().toLocaleDateString('en-GB'), rawDate, customer: document.getElementById('glassCustomer').value, glassType: document.getElementById('glassType').value, power: document.getElementById('glassPower').value, reference: document.getElementById('glassRef').value, amount: parseFloat(document.getElementById('glassAmount').value) || 0 };
+            saveDataToFirestore("glasses", data.id, data);
+            resetGlassesForm();
+        }
+        function resetGlassesForm() {
+            editingGlassId = null; document.getElementById('glassesForm').reset();
+            document.getElementById('glassDate').value = todayISO();
+            document.getElementById('saveGlassBtn').innerText = "Save Glasses Sale"; document.getElementById('cancelGlassEditBtn').classList.add('hidden');
+        }
+        function renderGlasses() {
+            const table = document.getElementById('glassesTableBody');
+            if(!table) return;
+            table.innerHTML = glasses.length === 0 ? `<tr><td colspan="7" class="p-6 text-center text-slate-500">No glasses sales recorded</td></tr>` :
+            glasses.map(g => `<tr class="hover:bg-[#080e1e]/40 transition-colors"><td class="p-3 text-slate-400 text-xs">${g.date}</td><td class="p-3 font-medium text-white">${g.customer}</td><td class="p-3 text-slate-300">${g.glassType}</td><td class="p-3 text-slate-400 text-xs">${g.power||'-'}</td><td class="p-3 text-amber-300 text-xs">${g.reference||'-'}</td><td class="p-3 font-bold text-purple-400">৳ ${g.amount}</td><td class="p-3 text-center"><button onclick="editGlasses(${g.id})" class="text-sky-400 hover:text-sky-300 mr-2"><i class="fa-solid fa-pen-to-square"></i></button><button onclick="deleteDataFromFirestore('glasses', ${g.id})" class="text-rose-400 hover:text-rose-300"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('');
+        }
+
+        // Operational Expenses Entry
+        function saveExpense(e) {
+            e.preventDefault();
+            const rawDate = document.getElementById('expDate').value;
+            const data = { id: editingExpId || Date.now(), date: rawDate ? new Date(rawDate).toLocaleDateString('en-GB') : new Date().toLocaleDateString('en-GB'), rawDate, reason: document.getElementById('expReason').value, amount: parseFloat(document.getElementById('expAmount').value) || 0 };
+            saveDataToFirestore("expenses", data.id, data);
+            resetExpenseForm();
+        }
+        function resetExpenseForm() {
+            editingExpId = null; document.getElementById('expenseForm').reset();
+            document.getElementById('expDate').value = todayISO();
+            document.getElementById('saveExpBtn').innerText = "Add Expense"; document.getElementById('cancelExpEditBtn').classList.add('hidden');
+        }
+        function renderExpenses() {
+            const table = document.getElementById('expenseTableBody');
+            if(!table) return;
+            table.innerHTML = expenses.length === 0 ? `<tr><td colspan="4" class="p-6 text-center text-slate-500">No expenses recorded</td></tr>` :
+            expenses.map(x => `<tr class="hover:bg-[#080e1e]/40 transition-colors"><td class="p-3 text-slate-400 text-xs">${x.date}</td><td class="p-3 font-medium text-white">${x.reason}</td><td class="p-3 font-bold text-rose-400">৳ ${x.amount}</td><td class="p-3 text-center"><button onclick="editExpense(${x.id})" class="text-sky-400 hover:text-sky-300 mr-2"><i class="fa-solid fa-pen-to-square"></i></button><button onclick="deleteDataFromFirestore('expenses', ${x.id})" class="text-rose-400 hover:text-rose-300"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('');
+        }
+
+        // Data Backup & JSON Recovery
+        function backupAll() {
+            const payload = { bills, stockMedicines, medicines, glasses, expenses, frames, closings, exportedAt: new Date().toISOString() };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `Islamia_Eye_Hospital_Backup_${todayISO()}.json`;
+            a.click();
+        }
+
+        function restoreAll(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const r = new FileReader();
+            r.onload = e => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.bills) localStorage.setItem('max_bills', JSON.stringify(data.bills));
+                    if (data.stockMedicines) localStorage.setItem('max_stock_medicines', JSON.stringify(data.stockMedicines));
+                    if (data.medicines) localStorage.setItem('max_medicines', JSON.stringify(data.medicines));
+                    if (data.glasses) localStorage.setItem('max_glasses', JSON.stringify(data.glasses));
+                    if (data.expenses) localStorage.setItem('max_expenses', JSON.stringify(data.expenses));
+                    if (data.frames) localStorage.setItem('max_frames', JSON.stringify(data.frames));
+                    if (data.closings) localStorage.setItem('max_closings', JSON.stringify(data.closings));
+                    alert('Data restored successfully! Refreshing view...');
+                    loadFromLocalStorageFallback();
+                } catch (err) {
+                    alert('Invalid JSON Backup file format.');
+                }
+            };
+            r.readAsText(file);
+        }
+
+        // Global Dashboard Summary Calculation
+        function updateDashboard() {
+            const totalBillPaid = bills.reduce((sum, b) => sum + billPaid(b), 0);
+            const totalMed = medicines.reduce((sum, m) => sum + (m.amount || 0), 0);
+            const totalGlass = glasses.reduce((sum, g) => sum + (g.amount || 0), 0);
+            const totalExp = expenses.reduce((sum, e) => sum + (e.amount || 0), 0);
+            const totalDue = bills.reduce((sum, b) => sum + billDue(b), 0);
+
+            document.getElementById('dashPatientCount').innerText = bills.length;
+            document.getElementById('dashIncome').innerText = `৳ ${totalBillPaid.toLocaleString()}`;
+            document.getElementById('dashMedicineIncome').innerText = `৳ ${totalMed.toLocaleString()}`;
+            document.getElementById('dashGlassesIncome').innerText = `৳ ${totalGlass.toLocaleString()}`;
+            document.getElementById('dashExpense').innerText = `৳ ${totalExp.toLocaleString()}`;
+            document.getElementById('dashBalance').innerText = `৳ ${(totalBillPaid + totalMed + totalGlass - totalExp).toLocaleString()}`;
+            document.getElementById('dashDue').innerText = `৳ ${totalDue.toLocaleString()}`;
+
+            // Inventory & Expiry Alerts
+            const stockAlertContainer = document.getElementById('alertsStock');
+            if (stockAlertContainer) {
+                const alerts = stockMedicines.filter(s => stockState(s).low || stockState(s).exp || stockState(s).soon);
+                stockAlertContainer.innerHTML = alerts.length === 0 ? `<p class="text-slate-500">All stock levels normal</p>` :
+                alerts.map(s => {
+                    const st = stockState(s);
+                    let label = st.exp ? 'EXPIRED' : (st.soon ? 'EXPIRING SOON' : 'LOW STOCK');
+                    return `<div class="p-2 bg-rose-950/40 border border-rose-800/40 rounded-lg flex justify-between"><span><strong>${s.name}</strong> (${label})</span><span class="font-bold text-rose-400">Qty: ${s.qty}</span></div>`;
+                }).join('');
+            }
+
+            // Dues Alerts
+            const duesAlertContainer = document.getElementById('alertsDue');
+            if (duesAlertContainer) {
+                const duesList = bills.filter(b => billDue(b) > 0);
+                duesAlertContainer.innerHTML = duesList.length === 0 ? `<p class="text-slate-500">No pending dues</p>` :
+                duesList.map(b => `<div class="p-2 bg-amber-950/40 border border-amber-800/40 rounded-lg flex justify-between"><span><strong>${b.name}</strong> (${b.phone || '-'})</span><span class="font-bold text-amber-400">Due: ৳${billDue(b)}</span></div>`).join('');
+            }
+        }
+
+        // ===== Shared helpers =====
+        const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const todayISO = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().split('T')[0]; };
+        const money = n => '৳ ' + (Number(n) || 0).toLocaleString();
+        const sum = (a, f) => a.reduce((t, x) => t + (Number(f(x)) || 0), 0);
+        const val = id => document.getElementById(id).value;
+        const setVal = (id, v) => { document.getElementById(id).value = v ?? ''; };
+        const setText = (id, v) => { document.getElementById(id).innerText = v; };
+        const serviceText = b => (b.services || []).map(s => `${s.name} (৳${s.price})`).join(', ');
+        // Bill money received, filtered by payment date
+        const collected = match => sum(bills.flatMap(b => b.payments || []).filter(p => match(p.rawDate || '')), p => p.amount);
+
+        // ===== Edit buttons =====
+        function startEdit(btnId, cancelId, label) {
+            document.getElementById(btnId).innerText = label;
+            document.getElementById(cancelId).classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        function editBill(id) {
+            const b = bills.find(x => x.id == id); if (!b) return;
+            resetBillingForm();
+            editingBillId = b.id;
+            setVal('billDate', b.rawDate); setVal('patientName', b.name); setVal('patientAge', b.age);
+            setVal('patientPhone', b.phone); setVal('patientAddress', b.address); setVal('doctorName', b.doctor);
+            setVal('doctorType', b.doctorType || 'Eye Specialist'); setVal('refName', b.reference);
+            setVal('discountAmount', b.discount || 0); setVal('paidAmount', billPaid(b));
+            (b.services || []).forEach(s => {
+                const cb = document.querySelector(`input[name="service"][data-index="${s.id}"]`);
+                if (cb) { cb.checked = true; cb.value = s.name; setVal('price_' + s.id, s.price); cb.closest('div').classList.replace('hidden', 'flex'); }
+            });
+            calculateTotal();
+            startEdit('saveBillBtn', 'cancelEditBtn', 'Update Bill');
+        }
+        function editStock(id) {
+            const s = stockMedicines.find(x => x.id == id); if (!s) return;
+            editingStockId = s.id;
+            setVal('stockName', s.name); setVal('stockCategory', s.category); setVal('stockQty', s.qty);
+            setVal('stockCost', s.cost); setVal('stockPrice', s.price); setVal('stockExpiry', s.expiry); setVal('stockMin', s.minQty);
+            updateStockProfit();
+            startEdit('saveStockBtn', 'cancelStockEditBtn', 'Update');
+        }
+        function editFrame(id) {
+            const f = frames.find(x => x.id == id); if (!f) return;
+            editingFrameId = f.id;
+            setVal('frameCode', f.code); setVal('frameName', f.name); setVal('frameQty', f.qty); setVal('frameCost', f.cost); setVal('framePrice', f.price);
+            updateFrameProfit();
+            startEdit('saveFrameBtn', 'cancelFrameBtn', 'Update Frame');
+        }
+        function editMedicine(id) {
+            const m = medicines.find(x => x.id == id); if (!m) return;
+            editingMedId = m.id;
+            setVal('medDate', m.rawDate); setVal('medCustomer', m.customer); setVal('medName', m.name); setVal('medQty', m.qty); setVal('medAmount', m.amount);
+            startEdit('saveMedBtn', 'cancelMedEditBtn', 'Update Sale');
+        }
+        function editGlasses(id) {
+            const g = glasses.find(x => x.id == id); if (!g) return;
+            editingGlassId = g.id;
+            setVal('glassDate', g.rawDate); setVal('glassCustomer', g.customer); setVal('glassType', g.glassType);
+            setVal('glassPower', g.power); setVal('glassRef', g.reference); setVal('glassAmount', g.amount);
+            startEdit('saveGlassBtn', 'cancelGlassEditBtn', 'Update Sale');
+        }
+        function editExpense(id) {
+            const x = expenses.find(e => e.id == id); if (!x) return;
+            editingExpId = x.id;
+            setVal('expDate', x.rawDate); setVal('expReason', x.reason); setVal('expAmount', x.amount);
+            startEdit('saveExpBtn', 'cancelExpEditBtn', 'Update Expense');
+        }
+
+        // ===== Due collection =====
+        function collectDue(id) {
+            const b = bills.find(x => x.id == id); if (!b) return;
+            const due = billDue(b);
+            const input = prompt(`${b.name} — বাকি ৳${due}\nকত টাকা জমা নিলেন?`, due);
+            if (input === null) return;
+            const amt = Number(input);
+            if (!(amt > 0) || amt > due) return alert(`১ থেকে ${due} এর মধ্যে টাকার অঙ্ক দিন`);
+            saveDataToFirestore('bills', b.id, { ...b, payments: [...(b.payments || []), { rawDate: todayISO(), amount: amt }] });
+        }
+
+        // ===== Printing =====
+        function runPrint(mode) {
+            document.body.classList.remove('printing-receipt', 'printing-report');
+            document.body.classList.add(mode);
+            window.print();
+        }
+        window.addEventListener('afterprint', () => document.body.classList.remove('printing-receipt', 'printing-report'));
+
+        function printBill(id) {
+            const b = bills.find(x => x.id == id); if (!b) return;
+            const area = document.getElementById('printReceiptArea');
+            const fill = (cls, v) => area.querySelectorAll('.' + cls).forEach(el => el.textContent = v || '-');
+            fill('r-date', b.date); fill('r-id', String(b.id).slice(-6)); fill('r-name', b.name); fill('r-age', b.age);
+            fill('r-address', b.address); fill('r-phone', b.phone); fill('r-doctor', b.doctor);
+            fill('r-amount-total', String(b.amount));
+            const cell = 'padding:4px;border-bottom:1px solid #e2e8f0;';
+            const row = (sl, name, fee) => `<tr><td style="${cell}text-align:center;">${sl}</td><td style="${cell}">${name}</td><td style="${cell}text-align:right;">${fee}</td></tr>`;
+            let rows = (b.services || []).map((s, i) => row(i + 1, esc(s.name), '৳' + s.price)).join('');
+            if (b.discount) rows += row('', 'Discount', '-৳' + b.discount);
+            rows += row('', '<strong>Paid</strong>', '৳' + billPaid(b));
+            if (billDue(b) > 0) rows += row('', '<strong>Due (বাকি)</strong>', '৳' + billDue(b));
+            area.querySelectorAll('.r-services-table-body').forEach(t => t.innerHTML = rows);
+            area.querySelectorAll('.r-stamp').forEach(el => {
+                const due = billDue(b) > 0;
+                el.textContent = due ? 'DUE' : 'PAID';
+                el.style.color = el.style.borderColor = due ? '#dc2626' : '#16a34a';
+            });
+            runPrint('printing-receipt');
+        }
+
+        // ===== Reports =====
+        function reportData() {
+            const d = val('reportDateFilter');
+            const on = x => !d || x.rawDate === d;
+            const b = bills.filter(on), m = medicines.filter(on), g = glasses.filter(on), e = expenses.filter(on);
+            const income = collected(r => !d || r === d), med = sum(m, x => x.amount), glass = sum(g, x => x.amount), exp = sum(e, x => x.amount);
+            const rows = [
+                ...b.map(x => [x.rawDate, x.date, x.name, `${x.phone || '-'} / ${x.age || '-'}`, serviceText(x), x.amount]),
+                ...m.map(x => [x.rawDate, x.date, x.customer, '-', `Medicine: ${x.name} x ${x.qty}`, x.amount]),
+                ...g.map(x => [x.rawDate, x.date, x.customer, '-', `Glasses: ${x.glassType}`, x.amount])
+            ].sort((p, q) => String(q[0]).localeCompare(String(p[0])));
+            return { d, b, e, income, med, glass, exp, net: income + med + glass - exp, rows };
+        }
+        function generateReport() {
+            const r = reportData();
+            setText('reportPatientCount', r.b.length); setText('reportTotalIncome', money(r.income));
+            setText('reportTotalMedicine', money(r.med)); setText('reportTotalGlasses', money(r.glass));
+            setText('reportTotalExpense', money(r.exp)); setText('reportNetIncome', money(r.net));
+            document.getElementById('reportTableBody').innerHTML = r.rows.map(x => `<tr><td class="p-3 text-xs text-slate-400">${esc(x[1])}</td><td class="p-3 text-white">${esc(x[2])}</td><td class="p-3 text-xs">${esc(x[3])}</td><td class="p-3 text-xs">${esc(x[4])}</td><td class="p-3 text-right font-bold text-sky-400">${money(x[5])}</td></tr>`).join('') || '<tr><td colspan="5" class="p-6 text-center text-slate-500">No records</td></tr>';
+        }
+        function resetReportFilter() { setVal('reportDateFilter', ''); generateReport(); }
+        function printReport() {
+            const r = reportData();
+            setText('printReportTitle', r.d ? `Daily Report: ${r.d}` : 'Hospital Summary Report');
+            setText('pRepCount', r.b.length); setText('pRepIncome', money(r.income)); setText('pRepMedicine', money(r.med));
+            setText('pRepGlasses', money(r.glass)); setText('pRepExpense', money(r.exp)); setText('pRepNetIncome', money(r.net));
+            const td = (v, right) => `<td style="border:1px solid #cbd5e1;padding:6px;${right ? 'text-align:right;' : ''}">${esc(v)}</td>`;
+            document.getElementById('printReportTableBody').innerHTML = r.rows.map(x => `<tr>${td(x[1])}${td(x[2])}${td(x[3])}${td(x[4])}${td(money(x[5]), true)}</tr>`).join('');
+            document.getElementById('printExpenseTableBody').innerHTML = r.e.map(x => `<tr>${td(x.date)}${td(x.reason)}${td(money(x.amount), true)}</tr>`).join('') || '<tr><td colspan="3" style="padding:6px;text-align:center;">No expenses recorded</td></tr>';
+            runPrint('printing-report');
+        }
+        function exportAllBillsPDF() {
+            // Printing needs no admin-only tab: show all records
+            setVal('reportDateFilter', '');
+            printReport();
+        }
+        function exportToExcel() {
+            const q = v => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
+            const head = ['Date', 'Name', 'Age', 'Mobile', 'Address', 'Doctor', 'Reference', 'Services', 'Discount', 'Amount', 'Paid', 'Due'];
+            const rows = bills.map(b => [b.date, b.name, b.age, b.phone, b.address, b.doctor, b.reference, serviceText(b), b.discount || 0, b.amount, billPaid(b), billDue(b)]);
+            const csv = '\uFEFF' + [head, ...rows].map(r => r.map(q).join(',')).join('\r\n');
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+            a.download = `Bills_${todayISO()}.csv`;
+            a.click();
+        }
+
+        // ===== Patients =====
+        function renderPatients() {
+            const q = val('patSearch').trim().toLowerCase();
+            const groups = new Map();
+            bills.filter(b => !q || `${b.name} ${b.phone}`.toLowerCase().includes(q)).forEach(b => {
+                const key = `${(b.name || '').trim().toLowerCase()}|${b.phone || ''}`;
+                if (!groups.has(key)) groups.set(key, []);
+                groups.get(key).push(b);
+            });
+            document.getElementById('patResults').innerHTML = [...groups.values()].map(v => `<div class="p-4 bg-slate-900/60 rounded-xl border border-blue-900/30"><p class="font-bold text-white">${esc(v[0].name)} <span class="text-xs text-slate-400">${esc(v[0].phone || '')}</span></p><p class="text-xs text-amber-400 mb-2">Visits: ${v.length} · Due: ${money(sum(v, billDue))}</p>${v.map(b => `<p class="text-xs text-slate-300">${esc(b.date)} — ${esc(serviceText(b))} — ${money(b.amount)}</p>`).join('')}</div>`).join('') || '<p class="text-slate-500 text-sm">No patient found</p>';
+        }
+
+        // ===== Cash closing =====
+        function dayTotals(d) {
+            const on = x => x.rawDate === d;
+            const income = collected(r => r === d), med = sum(medicines.filter(on), x => x.amount), glass = sum(glasses.filter(on), x => x.amount), exp = sum(expenses.filter(on), x => x.amount);
+            return { income, med, glass, exp, net: income + med + glass - exp };
+        }
+        const card = (label, v) => `<div class="bg-slate-900/80 border border-blue-900/40 p-3 rounded-xl"><p class="text-xs text-slate-400">${label}</p><p class="text-lg font-black text-sky-300">${money(v)}</p></div>`;
+        function renderCash() {
+            if (!val('cashDate')) setVal('cashDate', todayISO());
+            const d = val('cashDate'), t = dayTotals(d);
+            document.getElementById('cashSummary').innerHTML = card('Bill Collection', t.income) + card('Medicine', t.med) + card('Glasses', t.glass) + card('Expense', t.exp) + card('Expected Cash', t.net);
+            const c = closings.find(x => x.id === d);
+            setText('cashSaved', c ? `Saved: counted ${money(c.counted)}, variance ${money(c.counted - c.expected)}` : '');
+            document.getElementById('cashHistory').innerHTML = [...closings].sort((a, b) => b.id.localeCompare(a.id)).map(x => `<tr><td class="p-3 text-xs">${esc(x.id)}</td><td class="p-3">${money(x.expected)}</td><td class="p-3">${money(x.counted)}</td><td class="p-3 font-bold ${x.counted - x.expected < 0 ? 'text-rose-400' : 'text-emerald-400'}">${money(x.counted - x.expected)}</td><td class="p-3 text-xs">${esc(x.note)}</td><td class="p-3 text-xs">${esc(x.by)}</td></tr>`).join('') || '<tr><td colspan="6" class="p-6 text-center text-slate-500">No closings yet</td></tr>';
+        }
+        async function saveClosing() {
+            const d = val('cashDate');
+            if (!d || val('cashCounted') === '') return alert('তারিখ ও গোনা টাকার অঙ্ক দিন');
+            if (role !== 'admin' && closings.some(x => x.id === d)) return alert('Only admin can change a saved closing.');
+            await saveDataToFirestore('closings', d, { id: d, expected: dayTotals(d).net, counted: Number(val('cashCounted')), note: val('cashNote'), by: role });
+            setVal('cashCounted', ''); setVal('cashNote', '');
+            renderCash();
+        }
+
+        // ===== Profit & Loss =====
+        function renderAnalysis() {
+            if (!val('anMonth')) setVal('anMonth', todayISO().slice(0, 7));
+            const m = val('anMonth');
+            const inMonth = d => (d || '').startsWith(m);
+            const days = [...new Set([...bills.flatMap(b => (b.payments || []).map(p => p.rawDate)), ...[...medicines, ...glasses, ...expenses].map(x => x.rawDate)].filter(inMonth))].sort().reverse();
+            const rows = days.map(d => ({ d, ...dayTotals(d) }));
+            document.getElementById('anCards').innerHTML = card('Bill Collection', sum(rows, r => r.income)) + card('Medicine', sum(rows, r => r.med)) + card('Glasses', sum(rows, r => r.glass)) + card('Expense', sum(rows, r => r.exp)) + card('Net', sum(rows, r => r.net));
+            document.getElementById('anDaily').innerHTML = rows.map(r => `<tr><td class="p-3 text-xs">${r.d}</td><td class="p-3">${money(r.income)}</td><td class="p-3">${money(r.med)}</td><td class="p-3">${money(r.glass)}</td><td class="p-3 text-rose-400">${money(r.exp)}</td><td class="p-3 font-bold text-amber-400">${money(r.net)}</td></tr>`).join('') || '<tr><td colspan="6" class="p-6 text-center text-slate-500">No data this month</td></tr>';
+            const groups = new Map();
+            bills.filter(b => inMonth(b.rawDate)).forEach(b => {
+                [[b.doctor, b.doctorType || 'Doctor'], [b.reference, 'Referrer']].forEach(([name, kind]) => {
+                    if (!name || !name.trim()) return;
+                    const key = `${name.trim().toLowerCase()}|${kind}`;
+                    if (!groups.has(key)) groups.set(key, { name: name.trim(), kind, list: [] });
+                    groups.get(key).list.push(b);
+                });
+            });
+            document.getElementById('anDoctors').innerHTML = [...groups.values()].map(g => `<tr><td class="p-3 text-white">${esc(g.name)}</td><td class="p-3 text-xs">${esc(g.kind)}</td><td class="p-3">${g.list.length}</td><td class="p-3">${money(sum(g.list, b => b.amount))}</td><td class="p-3">${money(sum(g.list, b => b.discount))}</td><td class="p-3 text-emerald-400">${money(sum(g.list, billPaid))}</td><td class="p-3 text-amber-400">${money(sum(g.list, billDue))}</td></tr>`).join('') || '<tr><td colspan="7" class="p-6 text-center text-slate-500">No data this month</td></tr>';
+        }
+
+        // Security Lock & PIN Execution
+        function checkPinSetup() {
+            const adminPin = localStorage.getItem('max_admin_pin');
+            const lockScreen = document.getElementById('lockScreen');
+            if (!adminPin) {
+                document.getElementById('lockTitle').innerText = "Initial Setup: Create Admin PIN";
+                document.getElementById('lockPin2').classList.remove('hidden');
+            } else {
+                document.getElementById('lockTitle').innerText = "System Security Login";
+                document.getElementById('lockPin2').classList.add('hidden');
+            }
+            lockScreen.classList.remove('hidden');
+        }
+
+        function submitLock() {
+            const adminPin = localStorage.getItem('max_admin_pin');
+            const selectedRole = document.getElementById('lockRole').value;
+            const pin1 = document.getElementById('lockPin').value;
+            const pin2 = document.getElementById('lockPin2').value;
+            const msg = document.getElementById('lockMsg');
+
+            if (!adminPin) {
+                if (pin1.length < 4 || pin1 !== pin2) {
+                    msg.innerText = "PINs must match and be at least 4 digits";
+                    return;
+                }
+                localStorage.setItem('max_admin_pin', pin1);
+                role = 'admin';
+                unlockApp();
+                return;
+            }
+
+            if (selectedRole === 'admin') {
+                if (pin1 === adminPin) { role = 'admin'; unlockApp(); }
+                else { msg.innerText = "Invalid Admin PIN"; }
+            } else {
+                const staffPin = localStorage.getItem('max_staff_pin');
+                if (!staffPin || pin1 === staffPin) { role = 'staff'; unlockApp(); }
+                else { msg.innerText = "Invalid Staff PIN"; }
+            }
+        }
+
+        function unlockApp() {
+            document.getElementById('lockScreen').classList.add('hidden');
+            document.body.setAttribute('data-role', role);
+            document.getElementById('roleLabel').innerText = role === 'admin' ? 'Admin' : 'Staff';
+            document.getElementById('lockPin').value = '';
+            document.getElementById('lockPin2').value = '';
+            document.getElementById('lockMsg').innerText = '';
+            initFirebaseSync();
+        }
+
+        function logout() {
+            role = null;
+            checkPinSetup();
+        }
+
+        function savePins() {
+            const adminPin = document.getElementById('setAdminPin').value;
+            const staffPin = document.getElementById('setStaffPin').value;
+            const clearStaff = document.getElementById('clearStaff').checked;
+
+            if (adminPin) {
+                if (adminPin.length < 4) return alert('Admin PIN must be at least 4 digits');
+                localStorage.setItem('max_admin_pin', adminPin);
+            }
+            if (clearStaff) {
+                localStorage.removeItem('max_staff_pin');
+            } else if (staffPin) {
+                localStorage.setItem('max_staff_pin', staffPin);
+            }
+            alert('Security PIN settings updated!');
+            document.getElementById('setAdminPin').value = '';
+            document.getElementById('setStaffPin').value = '';
+        }
+
+        // Initialize Application
+        window.addEventListener('DOMContentLoaded', () => {
+            initServicesUI();
+            checkPinSetup();
+        });
+    </script>
+</body>
+</html>
